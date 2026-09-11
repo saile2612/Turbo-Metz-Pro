@@ -1,0 +1,50 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código del repo
+        uses: actions/checkout@v4
+
+      - name: Descomprimir el proyecto
+        run: unzip -o *.zip -d .
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias del cliente
+        working-directory: turbo-metz-completo-final/cliente-capacitor
+        run: npm install
+
+      - name: Sincronizar Capacitor con Android
+        working-directory: turbo-metz-completo-final/cliente-capacitor
+        run: npx cap sync android
+
+      - name: Instalar Java (necesario para Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dar permisos de ejecución a gradlew
+        working-directory: turbo-metz-completo-final/cliente-capacitor
+        run: chmod +x android/gradlew
+
+      - name: Compilar APK de debug
+        working-directory: turbo-metz-completo-final/cliente-capacitor/android
+        run: ./gradlew assembleDebug
+
+      - name: Subir el APK generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbo-metz-pro-debug-apk
+          path: turbo-metz-completo-final/cliente-capacitor/android/app/build/outputs/apk/debug/app-debug.apk
